@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cinnamouse 🐭💗</title>
+<style>
+  :root {
+    --pink-bg: #ffd9ec;
+    --pink-deep: #ff8fc8;
+    --pink-hot: #ff5fae;
+    --pink-soft: #ffeef7;
+    --cinnamon: #c68a5f;
+    --cinnamon-dark: #a06a44;
+    --night: 0;
+  }
+  * { box-sizing: border-box; }
+  html { background: #ffc7e4; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #ffc7e4 0%, #ffe3f1 55%, #ffd0e8 100%);
+    font-family: "Baloo 2", "Comic Sans MS", "Marker Felt", "Arial Rounded MT Bold", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #7a2f57;
+    padding: 12px;
+  }
+  h1 {
+    margin: 6px 0 0;
+    font-size: clamp(26px, 5vw, 44px);
+    color: #e0338b;
+    text-shadow: 0 2px 0 #fff, 0 4px 10px rgba(224, 51, 139, .25);
+    letter-spacing: 1px;
+  }
+  .subtitle {
+    margin: 2px 0 10px;
+    font-size: 14px;
+    color: #b45a8b;
+  }
+  .stage-wrap {
+    position: relative;
+    width: min(960px, 96vw);
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(224, 51, 139, .3), 0 0 0 6px #fff, 0 0 0 10px #ffb3d9;
+    background: #fff;
+  }
+  #scene { display: block; width: 100%; height: auto; }
+
+  /* ---------- speech bubble ---------- */
+  #bubble {
+    position: absolute;
+    max-width: 280px;
+    background: #fff;
+    border: 3px solid var(--pink-deep);
+    border-radius: 18px;
+    padding: 10px 14px;
+    font-size: 15px;
+    line-height: 1.3;
+    color: #7a2f57;
+    box-shadow: 0 4px 14px rgba(224, 51, 139, .25);
+    opacity: 0;
+    transform: translateY(8px) scale(.9);
+    transition: opacity .25s, transform .25s;
+    pointer-events: none;
+    z-index: 5;
+  }
+  #bubble.show { opacity: 1; transform: translateY(0) scale(1); }
+  #bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -12px;
+    left: 30px;
+    border: 6px solid transparent;
+    border-top-color: var(--pink-deep);
+  }
+
+  /* ---------- stats ---------- */
+  .stats {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: min(960px, 96vw);
+    margin: 14px 0 6px;
+  }
+  .stat {
+    flex: 1 1 160px;
+    background: #fff;
+    border: 3px solid #ffb3d9;
+    border-radius: 16px;
+    padding: 8px 12px;
+    box-shadow: 0 4px 10px rgba(224, 51, 139, .12);
+  }
+  .stat label { font-size: 13px; font-weight: bold; display: flex; justify-content: space-between; }
+  .bar {
+    height: 12px;
+    background: #ffe3f1;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .bar > div {
+    height: 100%;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #ff8fc8, #ff5fae);
+    transition: width .6s;
+  }
+  .bar > div.low { background: linear-gradient(90deg, #ffb85f, #ff6d5f); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .5; } }
+
+  /* ---------- buttons ---------- */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    width: min(960px, 96vw);
+    margin: 10px 0 20px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(180deg, #ff8fc8, #ff5fae);
+    border: none;
+    border-radius: 999px;
+    padding: 10px 18px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #d63d8c, 0 6px 12px rgba(224, 51, 139, .3);
+    transition: transform .08s, box-shadow .08s, filter .2s;
+  }
+  button:hover { filter: brightness(1.06); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #d63d8c; }
+  button:disabled { filter: grayscale(.6) brightness(.9); cursor: not-allowed; }
+  button.secondary { background: linear-gradient(180deg, #c99cf5, #9d6ae8); box-shadow: 0 4px 0 #7b48c9, 0 6px 12px rgba(155, 106, 232, .3); }
+  button.crate-btn { background: linear-gradient(180deg, #ffb85f, #ff8f3f); box-shadow: 0 4px 0 #d96f22, 0 6px 12px rgba(255, 143, 63, .3); }
+
+  /* ---------- scene animations ---------- */
+  #mouse { transition: transform 1.4s cubic-bezier(.45,.05,.35,1); }
+  #mouseInner { animation: idlebob 2.4s ease-in-out infinite; transform-origin: 0 0; }
+  @keyframes idlebob { 50% { transform: translateY(-4px); } }
+
+  #mouse.zoomies #mouseInner { animation: none; }
+  #mouse.zoomies { animation: orbit 1.1s linear infinite; transition: none; }
+  @keyframes orbit {
+    from { transform: translate(var(--cx), var(--cy)) rotate(0deg) translateX(90px) rotate(0deg); }
+    to   { transform: translate(var(--cx), var(--cy)) rotate(360deg) translateX(90px) rotate(-360deg); }
+  }
+
+  #mouse.sick #mouseInner { animation: wobble 1.6s ease-in-out infinite; }
+  @keyframes wobble { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+
+  #mouse.running #mouseInner { animation: sprintbob .28s ease-in-out infinite; }
+  @keyframes sprintbob { 50% { transform: translateY(-7px) rotate(4deg); } }
+
+  #wheelSpinner { transform-origin: 0 0; }
+  #wheelSpinner.spinning { animation: spinwheel 1s linear infinite; }
+  @keyframes spinwheel { to { transform: rotate(-360deg); } }
+
+  #crateDoor { transition: transform .7s; transform-origin: 0 0; }
+  #crateDoor.open { transform: rotate(-105deg); }
+
+  #walkCage { transition: transform 1.2s ease-in-out; }
+  #cageGroup.shaking { animation: shake .3s linear infinite; }
+  @keyframes shake { 25% { transform: translate(-3px, 1px) rotate(-1deg); } 75% { transform: translate(3px, -1px) rotate(1deg); } }
+
+  .twinkle { animation: twinkle 1.6s ease-in-out infinite; }
+  @keyframes twinkle { 50% { opacity: .25; } }
+  .star { animation: twinkle 2.4s ease-in-out infinite; }
+
+  #tail { transform-origin: 0 0; animation: tailwag 3s ease-in-out infinite; }
+  @keyframes tailwag { 50% { transform: rotate(6deg); } }
+
+  #earL, #earR { transform-origin: center; }
+  #mouse.happy #earL { animation: earwig .5s ease-in-out 3; }
+  #mouse.happy #earR { animation: earwig .5s ease-in-out 3 reverse; }
+  @keyframes earwig { 50% { transform: rotate(-14deg); } }
+
+  .heart-float {
+    position: absolute;
+    font-size: 22px;
+    pointer-events: none;
+    animation: floatup 1.6s ease-out forwards;
+    z-index: 6;
+  }
+  @keyframes floatup {
+    from { opacity: 1; transform: translateY(0) scale(.7); }
+    to { opacity: 0; transform: translateY(-90px) scale(1.3) rotate(12deg); }
+  }
+
+  #wellnessBanner {
+    position: absolute;
+    top: 12px; left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    border: 3px solid #9d6ae8;
+    color: #6b3fb0;
+    font-weight: bold;
+    border-radius: 999px;
+    padding: 8px 18px;
+    box-shadow: 0 4px 14px rgba(155,106,232,.35);
+    display: none;
+    z-index: 7;
+    font-size: 14px;
+  }
+  #wellnessBanner.show { display: block; }
+
+  .footer-note { font-size: 12px; color: #c07ba3; margin-bottom: 18px; text-align: center; }
+</style>
+</head>
+<body>
+
+<h1>🐭 Cinnamouse 💗</h1>
+<div class="subtitle">emotional support computer mouse · unofficial camp mascot · lives at the Perlman ILTC</div>
+
+<div class="stage-wrap">
+  <div id="wellnessBanner">🏥 Cinnamouse is resting at Wellness… too many treats 😵‍💫</div>
+  <div id="bubble"></div>
+
+  <svg id="scene" viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffd9ec"/><stop offset="1" stop-color="#fff3f9"/>
+      </linearGradient>
+      <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3b2352"/><stop offset="1" stop-color="#7b4a8f"/>
+      </linearGradient>
+      <linearGradient id="grassG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#a8dd8a"/><stop offset="1" stop-color="#7fc463"/>
+      </linearGradient>
+      <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d99b6e"/><stop offset="1" stop-color="#b97a4e"/>
+      </linearGradient>
+      <radialGradient id="treeLeaf" cx=".4" cy=".35" r=".9">
+        <stop offset="0" stop-color="#8ecf6d"/><stop offset="1" stop-color="#5ba244"/>
+      </radialGradient>
+    </defs>
+
+    <!-- sky -->
+    <rect id="sky" width="960" height="560" fill="url(#skyDay)"/>
+    <g id="stars" opacity="0">
+      <circle class="star" cx="90" cy="60" r="3" fill="#fff"/>
+      <circle class="star" cx="220" cy="110" r="2" fill="#fff" style="animation-delay:.4s"/>
+      <circle class="star" cx="380" cy="50" r="2.5" fill="#fff" style="animation-delay:.9s"/>
+      <circle class="star" cx="520" cy="95" r="2" fill="#fff" style="animation-delay:.2s"/>
+      <circle class="star" cx="880" cy="70" r="3" fill="#fff" style="animation-delay:.6s"/>
+      <circle class="star" cx="640" cy="40" r="2" fill="#fff" style="animation-delay:1.1s"/>
+    </g>
+    <circle id="sun" cx="850" cy="80" r="38" fill="#ffdf6b" stroke="#ffc93f" stroke-width="5"/>
+    <path id="moon" d="M850 45 a38 38 0 1 0 0 76 a30 30 0 1 1 0 -76 Z" fill="#fff2c9" opacity="0"/>
+
+    <!-- rolling hills -->
+    <ellipse cx="200" cy="480" rx="420" ry="130" fill="#b9e39c" opacity=".7"/>
+    <ellipse cx="800" cy="500" rx="460" ry="150" fill="#a5d98a" opacity=".8"/>
+    <rect y="430" width="960" height="130" fill="url(#grassG)"/>
+
+    <!-- THE PERLMAN TREE -->
+    <g id="perlmanTree">
+      <path d="M700 445 C 705 360 695 300 702 220 L 726 220 C 733 300 723 360 728 445 Z" fill="#8a5a3b" stroke="#6e4227" stroke-width="3"/>
+      <path d="M702 300 C 660 280 640 250 636 218" stroke="#8a5a3b" stroke-width="12" fill="none" stroke-linecap="round"/>
+      <path d="M726 290 C 770 268 790 240 796 210" stroke="#8a5a3b" stroke-width="12" fill="none" stroke-linecap="round"/>
+      <circle cx="714" cy="160" r="86" fill="url(#treeLeaf)"/>
+      <circle cx="630" cy="200" r="60" fill="url(#treeLeaf)"/>
+      <circle cx="800" cy="195" r="62" fill="url(#treeLeaf)"/>
+      <circle cx="714" cy="230" r="55" fill="url(#treeLeaf)"/>
+      <!-- string lights (laila tov!) -->
+      <g id="treeLights" opacity="0">
+        <path d="M640 160 Q 714 120 790 160 M628 220 Q 714 190 802 218 M660 250 Q 714 235 775 250" stroke="#3f6b32" stroke-width="2" fill="none"/>
+        <g fill="#fff06b">
+          <circle class="twinkle" cx="660" cy="143" r="5"/>
+          <circle class="twinkle" cx="714" cy="130" r="5" style="animation-delay:.3s" fill="#ff9ecb"/>
+          <circle class="twinkle" cx="768" cy="145" r="5" style="animation-delay:.6s"/>
+          <circle class="twinkle" cx="648" cy="207" r="5" style="animation-delay:.2s" fill="#9be8ff"/>
+          <circle class="twinkle" cx="714" cy="197" r="5" style="animation-delay:.8s"/>
+          <circle class="twinkle" cx="782" cy="209" r="5" style="animation-delay:.5s" fill="#ff9ecb"/>
+          <circle class="twinkle" cx="680" cy="244" r="5" style="animation-delay:.7s" fill="#9be8ff"/>
+          <circle class="twinkle" cx="750" cy="245" r="5" style="animation-delay:.1s"/>
+        </g>
+      </g>
+      <text x="714" y="475" text-anchor="middle" font-size="15" fill="#5e7d43" font-weight="bold">the Perlman Tree 🌳</text>
+    </g>
+
+    <!-- camp sign -->
+    <g transform="translate(30, 330)">
+      <rect x="26" y="30" width="8" height="70" fill="#8a5a3b"/>
+      <rect x="0" y="0" width="150" height="42" rx="10" fill="#fff" stroke="#ff8fc8" stroke-width="4"/>
+      <text x="75" y="19" text-anchor="middle" font-size="13" fill="#e0338b" font-weight="bold">CAMP PERLMAN</text>
+      <text x="75" y="35" text-anchor="middle" font-size="12" fill="#b45a8b">ILTC ✡</text>
+    </g>
+
+    <!-- Oliver the cat coaster -->
+    <g id="oliver" transform="translate(560, 470)" style="cursor:pointer">
+      <ellipse cx="0" cy="26" rx="46" ry="10" fill="#000" opacity=".12"/>
+      <circle cx="0" cy="0" r="44" fill="#fff" stroke="#d9c7b8" stroke-width="5"/>
+      <circle cx="0" cy="0" r="36" fill="#f6ede4"/>
+      <!-- orange cat face -->
+      <path d="M-24 -14 L-30 -32 L-12 -22 Z" fill="#e8944a"/>
+      <path d="M24 -14 L30 -32 L12 -22 Z" fill="#e8944a"/>
+      <circle cx="0" cy="-2" r="24" fill="#eda05c"/>
+      <path d="M-24 -2 a24 24 0 0 0 48 0 a 24 16 0 0 1 -48 0" fill="#fff" opacity=".85"/>
+      <circle cx="-9" cy="-6" r="3.4" fill="#3d2c1e"/>
+      <circle cx="9" cy="-6" r="3.4" fill="#3d2c1e"/>
+      <path d="M-3 2 L3 2 L0 6 Z" fill="#d96f8a"/>
+      <path d="M0 6 Q -5 11 -9 8 M0 6 Q 5 11 9 8" stroke="#3d2c1e" stroke-width="1.5" fill="none"/>
+      <path d="M-26 -4 L-38 -7 M-26 1 L-38 2 M26 -4 L38 -7 M26 1 L38 2" stroke="#8f6b4a" stroke-width="1.5"/>
+      <text x="0" y="58" text-anchor="middle" font-size="12" fill="#8f6b4a" font-weight="bold">Oliver ☕ (coaster)</text>
+    </g>
+
+    <!-- hamster wheel -->
+    <g id="wheel" transform="translate(430, 455)">
+      <ellipse cx="0" cy="42" rx="70" ry="10" fill="#000" opacity=".12"/>
+      <path d="M-52 40 L0 -2 L52 40" stroke="#e26fa9" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <g id="wheelSpinner" transform="translate(0,-30)">
+        <circle r="64" fill="#ffeef7" stroke="#ff8fc8" stroke-width="8" opacity=".92"/>
+        <g stroke="#ffb3d9" stroke-width="5">
+          <line x1="-58" y1="0" x2="58" y2="0"/>
+          <line x1="0" y1="-58" x2="0" y2="58"/>
+          <line x1="-41" y1="-41" x2="41" y2="41"/>
+          <line x1="-41" y1="41" x2="41" y2="-41"/>
+        </g>
+        <circle r="9" fill="#ff5fae"/>
+      </g>
+      <text x="0" y="62" text-anchor="middle" font-size="12" fill="#b45a8b" font-weight="bold">exercise wheel</text>
+    </g>
+
+    <!-- pink crate -->
+    <g id="crate" transform="translate(120, 400)">
+      <ellipse cx="60" cy="102" rx="90" ry="12" fill="#000" opacity=".12"/>
+      <path d="M-10 100 L-4 30 Q 60 -14 124 30 L130 100 Z" fill="#ff9ecb" stroke="#e26fa9" stroke-width="4"/>
+      <path d="M8 100 L12 42 Q 60 8 108 42 L112 100 Z" fill="#ffd9ec"/>
+      <g transform="translate(12, 42)">
+      <g id="crateDoor">
+        <path d="M0 0 Q 48 -34 96 0 L96 58 L0 58 Z" fill="none" stroke="#e26fa9" stroke-width="4"/>
+        <g stroke="#e26fa9" stroke-width="3">
+          <line x1="16" y1="-8" x2="16" y2="58"/><line x1="32" y1="-14" x2="32" y2="58"/>
+          <line x1="48" y1="-16" x2="48" y2="58"/><line x1="64" y1="-14" x2="64" y2="58"/>
+          <line x1="80" y1="-8" x2="80" y2="58"/>
+          <line x1="0" y1="14" x2="96" y2="14"/><line x1="0" y1="36" x2="96" y2="36"/>
+        </g>
+        <circle cx="88" cy="26" r="4" fill="#c94f8e"/>
+      </g>
+      </g>
+      <text x="60" y="118" text-anchor="middle" font-size="12" fill="#b45a8b" font-weight="bold">the pink crate 🏠</text>
+    </g>
+
+    <!-- travel cage for walks (like the real CINNAMOUSE HOUSE) -->
+    <g id="walkCage" transform="translate(300, 330)" opacity="0">
+      <g id="cageGroup">
+        <ellipse cx="0" cy="74" rx="80" ry="10" fill="#000" opacity=".12"/>
+        <path d="M-70 20 Q -70 -46 0 -46 Q 70 -46 70 20 Z" fill="none" stroke="#fff" stroke-width="4"/>
+        <g stroke="#fff" stroke-width="3">
+          <line x1="-56" y1="20" x2="-56" y2="-28"/><line x1="-40" y1="20" x2="-40" y2="-38"/>
+          <line x1="-24" y1="20" x2="-24" y2="-43"/><line x1="-8" y1="20" x2="-8" y2="-45"/>
+          <line x1="8" y1="20" x2="8" y2="-45"/><line x1="24" y1="20" x2="24" y2="-43"/>
+          <line x1="40" y1="20" x2="40" y2="-38"/><line x1="56" y1="20" x2="56" y2="-28"/>
+          <line x1="-66" y1="-6" x2="66" y2="-6"/><line x1="-58" y1="-28" x2="58" y2="-28"/>
+        </g>
+        <path d="M-76 20 L76 20 L70 70 L-70 70 Z" fill="#ff9ecb" stroke="#e26fa9" stroke-width="3"/>
+        <text x="0" y="42" text-anchor="middle" font-size="13" fill="#4a63c9" font-weight="bold" font-family="Comic Sans MS, cursive">CINNAMOUSE</text>
+        <text x="0" y="58" text-anchor="middle" font-size="13" fill="#4a63c9" font-weight="bold" font-family="Comic Sans MS, cursive">HOUSE</text>
+      </g>
+    </g>
+
+    <!-- CINNAMOUSE -->
+    <g id="mouse" transform="translate(185, 452)">
+      <g id="mouseInner">
+        <g id="tail">
+          <path d="M30 22 Q 62 30 70 8 Q 76 -8 92 -4" stroke="#a06a44" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <rect x="90" y="-11" width="16" height="13" rx="3" fill="#8f8f9e" stroke="#6e6e7d" stroke-width="2"/>
+        </g>
+        <!-- ears -->
+        <g id="earL"><circle cx="-22" cy="-34" r="15" fill="#c68a5f" stroke="#a06a44" stroke-width="3"/><circle cx="-22" cy="-34" r="8" fill="#ffb3d9"/></g>
+        <g id="earR"><circle cx="16" cy="-38" r="15" fill="#c68a5f" stroke="#a06a44" stroke-width="3"/><circle cx="16" cy="-38" r="8" fill="#ffb3d9"/></g>
+        <!-- computer-mouse body -->
+        <path d="M-40 22 Q -44 -22 -12 -28 Q 26 -34 34 0 Q 38 16 30 22 Z" fill="url(#bodyG)" stroke="#a06a44" stroke-width="3"/>
+        <!-- button split + scroll wheel -->
+        <path d="M-4 -30 Q 0 -12 -2 4" stroke="#a06a44" stroke-width="2.5" fill="none" opacity=".7"/>
+        <rect x="-7" y="-16" width="9" height="16" rx="4.5" fill="#ffb3d9" stroke="#a06a44" stroke-width="2"/>
+        <!-- face -->
+        <g id="face">
+          <circle id="eyeL" cx="-26" cy="-8" r="4" fill="#3d2c1e"/>
+          <circle id="eyeR" cx="-8" cy="-10" r="4" fill="#3d2c1e"/>
+          <circle cx="-27.5" cy="-9.5" r="1.4" fill="#fff"/>
+          <circle cx="-9.5" cy="-11.5" r="1.4" fill="#fff"/>
+          <circle cx="-32" cy="1" r="4.5" fill="#ff9ecb" opacity=".75"/>
+          <circle cx="-2" cy="-1" r="4.5" fill="#ff9ecb" opacity=".75"/>
+          <ellipse cx="-38" cy="-4" rx="4" ry="3.4" fill="#ff5fae"/>
+          <path id="smile" d="M-24 0 Q -18 6 -12 -1" stroke="#3d2c1e" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M-38 -2 L-52 -6 M-38 0 L-53 0 M-38 2 L-52 6" stroke="#a06a44" stroke-width="1.6"/>
+        </g>
+        <!-- feet -->
+        <ellipse cx="-24" cy="23" rx="7" ry="4" fill="#a06a44"/>
+        <ellipse cx="14" cy="23" rx="7" ry="4" fill="#a06a44"/>
+      </g>
+    </g>
+  </svg>
+</div>
+
+<div class="stats">
+  <div class="stat"><label>🍓 Tummy <span id="vFood"></span></label><div class="bar"><div id="bFood"></div></div></div>
+  <div class="stat"><label>💖 Joy <span id="vJoy"></span></label><div class="bar"><div id="bJoy"></div></div></div>
+  <div class="stat"><label>🎡 Exercise <span id="vEx"></span></label><div class="bar"><div id="bEx"></div></div></div>
+  <div class="stat"><label>🍪 Treats today <span id="vTreat"></span></label><div class="bar"><div id="bTreat"></div></div></div>
+</div>
+
+<div class="controls">
+  <button id="btnCrate" class="crate-btn">🏠 Take out of crate</button>
+  <button data-act="feed">🍓 Feed</button>
+  <button data-act="treat">🍪 Treat</button>
+  <button data-act="compliment">💬 Compliment</button>
+  <button data-act="tickle">🪶 Tickle</button>
+  <button data-act="walk">🚶‍♀️ Walk (in cage)</button>
+  <button data-act="exercise">🎡 Wheel time</button>
+  <button data-act="boker" class="secondary">🌅 Boker Tov</button>
+  <button data-act="laila" class="secondary">🌙 Laila Tov</button>
+</div>
+
+<div class="footer-note">tip: keep the exercise bar up… or Cinnamouse WILL break out of the crate. 🐭💨<br>click Oliver for moral support.</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const scene = $("scene"), bubble = $("bubble"), mouse = $("mouse");
+  const wrap = document.querySelector(".stage-wrap");
+
+  // ---------- positions in scene coords ----------
+  const SPOTS = {
+    crate:  { x: 185, y: 452 },
+    out:    { x: 295, y: 452 },
+    wheel:  { x: 430, y: 424 },
+    cage:   { x: 300, y: 322 },
+    tree:   { x: 714, y: 250 },
+    oliver: { x: 505, y: 452 },
+  };
+
+  // ---------- state ----------
+  const S = {
+    location: "crate",      // crate | out | wheel | cage | tree | wellness | escaped
+    food: 65, joy: 70, exercise: 55,
+    treats: 0,
+    busy: false,
+    night: false,
+    sick: false,
+  };
+
+  // ---------- voice lines ----------
+  const L = {
+    letOut: ["Um?? Hello?? The DOOR, please. A majestic mouse cannot shine through bars. 🐭✨",
+             "Pssst. Open the crate and I'll tell you something inspiring. Maybe. Probably. Open it!!",
+             "I love my pink crate but I love YOU more. Let me ouuuut! 💗"],
+    outOfCrate: ["FREEDOM!! Okay okay, composure. *smooths whiskers* … I am majestic. 👑",
+                 "Boker or laila, day or night — today is OUR day. What are we doing first?! ✨",
+                 "You opened the door and honestly? That's leadership. Very ILTC of you. 🐭"],
+    backIn: ["Cozy pink crate time. I'll be dreaming of the wheel. And snacks. And you. 💤💗",
+             "Fine, fine, crate time. A queen rests so she can RISE. 👑"],
+    feed: ["Mmmm nom nom nom!! Fuel for greatness!! You feed me, I feed your SOUL. 🍓",
+           "Delicious!! You know what else is nourishing? Believing in yourself. Also this berry.",
+           "*happy scroll-wheel noises* Thank you!! You always take such good care of me. 💗"],
+    full: ["Oof, I am FULL. Save it for later — snack responsibly, friend. 🐭"],
+    treat: ["A TREAT?! For ME?! You're the best human at this entire camp. 🍪",
+            "Ooooh cinnamon flavored — that's cannibalism-adjacent but I don't care. NOM.",
+            "Treats are just love in cookie form. And I feel VERY loved. 💗"],
+    zoomies: ["TREATS TREATS TREATS!! I HAVE THE ZOOMIES!! WHEEEEE!! 🌀",
+              "CAN'T STOP WON'T STOP — THE SUGAR HAS TAKEN THE WHEEL!! 🍪🌀"],
+    sick: ["ughhh… too many… treats… the prophecy… was true… 🤢 I need Wellness…"],
+    wellnessBack: ["The Wellness folks were so nice. I got a tiny bandage and BIG perspective. Balance in all things! 💗",
+                   "I'm back!! Wellness said I'm 'the bravest mouse they've ever treated.' Naturally. 👑"],
+    compliment: ["Stop it!! 🥹 Okay don't stop. But also — YOU are remarkable. Look at you, complimenting a mouse. That's kindness. That's character.",
+                 "I know, I AM majestic. But hear this: you light up this camp like the Perlman tree at night. 🌟",
+                 "*ears wiggle* Compliments accepted and REFLECTED: you're going to do great things. I can feel it in my scroll wheel.",
+                 "You think I'M great? Have you MET you?? Icon behavior. 💗"],
+    tickle: ["HehehEHEHE not the scroll wheel!! NOT THE SCROLL WHEEL!! 😂",
+             "Eeeee!! 🪶 Okay okay I surrender!! Laughter is the best cardio anyway!",
+             "*giggling in USB* You've discovered my one weakness!! Hehehe!!"],
+    walk: ["Walk time!! Load me into the CINNAMOUSE HOUSE — I shall wave at my subjects. 👑",
+           "Ooh a walk!! I love sightseeing from my pink palace. Onward!!",
+           "Camp tour!! Point me at the lake, the ropes course, and any crumbs. 🐭"],
+    walkDone: ["That was BEAUTIFUL. Fresh Pocono air really recharges the ol' optical sensor. ✨",
+               "10/10 walk. I saw three squirrels and asserted dominance over all of them."],
+    exercise: ["WHEEL TIME!! Watch this form. FLAWLESS. Olympic committee, call me!! 🎡",
+               "Running!! Going nowhere!! Loving it anyway — it's about the JOURNEY!! 🏃‍♀️",
+               "Cardio unlocks my best ideas. Here's one: you should be proud of yourself today."],
+    exerciseDone: ["*pant pant* Personal record!! My little legs are LEGENDARY. 💪",
+                   "Whew!! Great session. Rest is part of the training, you know."],
+    boker: ["Boker tov, boker OR!! ☀️ Today is bursting with possibility and so are you!!",
+            "Boker tov!! Rise and shine, superstar — camp's awake and greatness awaits!! 🌅",
+            "Boker tov!! I already did 3 laps in my head. Visualization is training. Let's GO."],
+    laila: ["Laila tov… 🌙 look, the Perlman tree lights are on. Take a breath. You did enough today, and you ARE enough.",
+            "Laila tov, sweet human. Under the tree they're singing Shema… my favorite lullaby. ✨",
+            "Laila tov 🌙 Rest up — tomorrow needs you at full sparkle."],
+    tree: ["I CLIMBED THE PERLMAN TREE!! I can see the whole camp!! I am the moment!! 👑🌳",
+           "From up here, everyone's problems look tiny. Including mine! Perspective, baby!! 🌳"],
+    breakout: ["FREEDOM RUN!! You forgot my wheel time so I have LIBERATED MYSELF!! Catch me if you can!! 🐭💨",
+               "A mouse un-exercised is a mouse UNLEASHED!! WHEEEE!! Should've booked my wheel slot!!"],
+    caught: ["Okay, fair, you caught me. But let's be honest — we BOTH needed that cardio. 😌",
+             "Fine!! But schedule my wheel time next time. A mouse has NEEDS."],
+    lowFood: ["My tummy is rumbling like thunder over the lake… feed me? 🥺"],
+    oliver: ["Oliver says: mrrrow. (Translation: 'You are doing amazing. Also, pet me.') 🐱",
+             "Oliver is my rock. Round, flat, holds beverages, believes in me. 🧡",
+             "Oliver blinked slowly at you. In cat, that means 'I love you and rent is due.'"],
+    idle: ["*polishes scroll wheel thoughtfully*",
+           "Do you think clouds are just sky marshmallows? Asking for camp lunch reasons.",
+           "Remember: you don't have to be perfect. You just have to be YOU. And maybe bring snacks.",
+           "One small scroll for a mouse… one giant click for mousekind. 🐭🚀"],
+  };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  // ---------- speech bubble ----------
+  let bubbleTimer;
+  function say(lines, ms = 3800) {
+    const text = Array.isArray(lines) ? pick(lines) : lines;
+    bubble.textContent = text;
+    positionBubble();
+    bubble.classList.add("show");
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => bubble.classList.remove("show"), ms);
+  }
+  function positionBubble() {
+    const spot = SPOTS[S.location] || SPOTS.out;
+    const r = wrap.getBoundingClientRect();
+    const sx = r.width / 960;
+    let px = spot.x * sx, py = (spot.y - 70) * sx;
+    bubble.style.left = Math.min(Math.max(px - 60, 8), r.width - 290) + "px";
+    bubble.style.top = Math.max(py - 70, 8) + "px";
+  }
+
+  // ---------- movement ----------
+  function moveTo(loc, instant = false) {
+    S.location = loc;
+    const p = SPOTS[loc] || SPOTS.out;
+    mouse.style.transition = instant ? "none" : "";
+    mouse.setAttribute("transform", ""); // use style transform for CSS transitions
+    mouse.style.transform = `translate(${p.x}px, ${p.y}px)`;
+  }
+  // initialize style-based transform
+  mouse.style.transform = "translate(185px, 452px)";
+  mouse.removeAttribute("transform");
+
+  function hearts(emoji = "💗", n = 4) {
+    const spot = SPOTS[S.location] || SPOTS.out;
+    const r = wrap.getBoundingClientRect();
+    const sx = r.width / 960;
+    for (let i = 0; i < n; i++) {
+      const h = document.createElement("div");
+      h.className = "heart-float";
+      h.textContent = emoji;
+      h.style.left = (spot.x * sx + (Math.random() * 60 - 30)) + "px";
+      h.style.top = (spot.y * sx - 40 - Math.random() * 30) + "px";
+      h.style.animationDelay = (i * 0.12) + "s";
+      wrap.appendChild(h);
+      setTimeout(() => h.remove(), 2200);
+    }
+  }
+
+  // ---------- stats UI ----------
+  function clamp(v) { return Math.max(0, Math.min(100, v)); }
+  function renderStats() {
+    S.food = clamp(S.food); S.joy = clamp(S.joy); S.exercise = clamp(S.exercise);
+    const rows = [["bFood", "vFood", S.food], ["bJoy", "vJoy", S.joy], ["bEx", "vEx", S.exercise]];
+    for (const [b, v, val] of rows) {
+      $(b).style.width = val + "%";
+      $(b).classList.toggle("low", val < 25);
+      $(v).textContent = Math.round(val) + "%";
+    }
+    $("bTreat").style.width = Math.min(S.treats / 6 * 100, 100) + "%";
+    $("bTreat").classList.toggle("low", S.treats >= 4);
+    $("vTreat").textContent = S.treats + (S.treats >= 4 ? " 😵‍💫" : "");
+  }
+
+  // ---------- crate ----------
+  const btnCrate = $("btnCrate");
+  function setCrate(open) {
+    $("crateDoor").classList.toggle("open", open);
+  }
+  btnCrate.addEventListener("click", () => {
+    if (S.busy) return;
+    if (S.location === "crate") {
+      setCrate(true);
+      setTimeout(() => {
+        moveTo("out");
+        say(L.outOfCrate);
+        hearts("✨");
+      }, 500);
+      btnCrate.textContent = "🏠 Back in crate";
+    } else if (S.location === "out") {
+      moveTo("crate");
+      setTimeout(() => { setCrate(false); say(L.backIn); }, 1300);
+      btnCrate.textContent = "🏠 Take out of crate";
+    } else {
+      say("One thing at a time!! I'm mid-activity here!! 🐭");
+    }
+  });
+
+  // ---------- guard ----------
+  function needsOut() {
+    if (S.location === "wellness") { say("Shhh — recovering at Wellness. Too many treats. 🏥"); return true; }
+    if (S.location === "escaped") { say(L.breakout); return true; }
+    if (S.busy) { say("Hold on!! Multitasking is a myth, even for majestic mice!! 🐭"); return true; }
+    if (S.location === "crate") { say(L.letOut); return true; }
+    return false;
+  }
+
+  // ---------- actions ----------
+  const ACT = {
+    feed() {
+      if (needsOut()) return;
+      if (S.food > 92) { say(L.full); return; }
+      S.food += 22; S.joy += 4;
+      mouse.classList.add("happy");
+      setTimeout(() => mouse.classList.remove("happy"), 1600);
+      hearts("🍓", 3);
+      say(L.feed);
+    },
+    treat() {
+      // mid-zoomies treats are still allowed... that's how you end up at Wellness
+      if (!S.zoom && needsOut()) return;
+      S.treats++;
+      S.food += 6; S.joy += 8;
+      renderStats();
+      if (S.treats >= 6) { getSick(); return; }
+      if (S.treats >= 4) { if (!S.zoom) zoomies(); else say(L.zoomies); return; }
+      hearts("🍪", 3);
+      say(L.treat);
+    },
+    compliment() {
+      if (needsOut()) return;
+      S.joy += 14;
+      mouse.classList.add("happy");
+      setTimeout(() => mouse.classList.remove("happy"), 1600);
+      hearts("💗", 5);
+      say(L.compliment, 5200);
+    },
+    tickle() {
+      if (needsOut()) return;
+      S.joy += 10;
+      mouse.classList.add("zoomies");
+      const p = SPOTS.out;
+      mouse.style.setProperty("--cx", p.x + "px");
+      mouse.style.setProperty("--cy", p.y + "px");
+      say(L.tickle);
+      hearts("😂", 3);
+      setTimeout(() => { mouse.classList.remove("zoomies"); moveTo(S.location, true); requestAnimationFrame(()=>mouse.style.transition=""); }, 1800);
+    },
+    walk() {
+      if (needsOut()) return;
+      S.busy = true;
+      say(L.walk);
+      moveTo("cage");
+      const cage = $("walkCage");
+      setTimeout(() => {
+        cage.style.opacity = 1;
+        // stroll across camp: cage + mouse travel together
+        const path = [[520, 330], [640, 360], [430, 300], [300, 330]];
+        let i = 0;
+        const step = () => {
+          if (i >= path.length) {
+            cage.style.opacity = 0;
+            moveTo("out");
+            S.exercise += 10; S.joy += 12;
+            say(L.walkDone);
+            S.busy = false;
+            renderStats();
+            return;
+          }
+          const [x, y] = path[i++];
+          cage.style.transform = `translate(${x}px, ${y}px)`;
+          SPOTS.cage = { x, y };
+          mouse.style.transform = `translate(${x}px, ${y - 8}px)`;
+          setTimeout(step, 1400);
+        };
+        setTimeout(step, 600);
+      }, 1500);
+    },
+    exercise() {
+      if (S.location === "escaped") { catchMouse(); return; }
+      if (needsOut()) return;
+      S.busy = true;
+      say(L.exercise);
+      moveTo("wheel");
+      const spin = $("wheelSpinner");
+      setTimeout(() => {
+        spin.classList.add("spinning");
+        mouse.classList.add("running");
+      }, 1500);
+      setTimeout(() => {
+        spin.classList.remove("spinning");
+        mouse.classList.remove("running");
+        moveTo("out");
+        S.exercise += 45; S.joy += 8; S.food -= 8;
+        say(L.exerciseDone);
+        hearts("💪", 3);
+        S.busy = false;
+        renderStats();
+      }, 6500);
+    },
+    boker() {
+      setNight(false);
+      S.joy += 6;
+      hearts("☀️", 3);
+      say(L.boker, 4600);
+    },
+    laila() {
+      setNight(true);
+      S.joy += 6;
+      hearts("🌙", 3);
+      say(L.laila, 5200);
+    },
+  };
+
+  document.querySelectorAll("[data-act]").forEach(b =>
+    b.addEventListener("click", () => { ACT[b.dataset.act](); renderStats(); }));
+
+  // ---------- treats: zoomies & sick ----------
+  function zoomies() {
+    S.busy = true; S.zoom = true;
+    say(L.zoomies);
+    const p = SPOTS.out;
+    mouse.style.setProperty("--cx", p.x + "px");
+    mouse.style.setProperty("--cy", p.y + "px");
+    mouse.classList.add("zoomies");
+    setTimeout(() => {
+      if (S.sick) return; // already headed to Wellness
+      mouse.classList.remove("zoomies");
+      moveTo("out", true);
+      requestAnimationFrame(() => mouse.style.transition = "");
+      S.busy = false; S.zoom = false;
+      say("*pant pant* okay. Sugar crash imminent. Maybe... no more treats for a bit. 🍪🚫");
+    }, 4200);
+  }
+
+  function getSick() {
+    S.busy = true; S.sick = true; S.zoom = false;
+    mouse.classList.remove("zoomies");
+    moveTo("out", true);
+    requestAnimationFrame(() => mouse.style.transition = "");
+    mouse.classList.add("sick");
+    say(L.sick, 4500);
+    setTimeout(() => {
+      $("wellnessBanner").classList.add("show");
+      S.location = "wellness";
+      mouse.style.opacity = 0;
+      S.busy = false;
+      setTimeout(recoverFromWellness, 15000);
+    }, 3000);
+  }
+  function recoverFromWellness() {
+    $("wellnessBanner").classList.remove("show");
+    mouse.classList.remove("sick");
+    mouse.style.opacity = 1;
+    S.sick = false;
+    S.treats = 0;
+    S.joy = Math.max(S.joy, 50);
+    moveTo("out", true);
+    requestAnimationFrame(() => mouse.style.transition = "");
+    say(L.wellnessBack, 5000);
+    renderStats();
+  }
+
+  // ---------- breakout ----------
+  function breakout() {
+    if (S.location !== "crate" || S.busy || S.sick) return;
+    setCrate(true);
+    btnCrate.textContent = "🏠 Back in crate";
+    S.location = "escaped";
+    say(L.breakout, 6000);
+    const p = { x: 480, y: 430 };
+    mouse.style.setProperty("--cx", p.x + "px");
+    mouse.style.setProperty("--cy", p.y + "px");
+    mouse.classList.add("zoomies");
+    SPOTS.escaped = p;
+  }
+  function catchMouse() {
+    mouse.classList.remove("zoomies");
+    moveTo("out", true);
+    requestAnimationFrame(() => mouse.style.transition = "");
+    S.exercise += 35;
+    say(L.caught, 4500);
+    renderStats();
+  }
+  mouse.addEventListener("click", () => {
+    if (S.location === "escaped") catchMouse();
+    else if (!S.busy && S.location !== "wellness") { say(L.idle); hearts("💗", 2); }
+  });
+  mouse.style.cursor = "pointer";
+
+  // ---------- tree climb (random mischief) ----------
+  function maybeClimbTree() {
+    if (S.location !== "out" || S.busy || Math.random() > 0.35) return;
+    S.busy = true;
+    moveTo("tree");
+    setTimeout(() => say(L.tree, 4500), 1600);
+    setTimeout(() => {
+      moveTo("out");
+      S.joy += 6;
+      S.busy = false;
+      renderStats();
+    }, 6500);
+  }
+
+  // ---------- day / night ----------
+  function setNight(n) {
+    S.night = n;
+    $("sky").setAttribute("fill", n ? "url(#skyNight)" : "url(#skyDay)");
+    $("stars").style.opacity = n ? 1 : 0;
+    $("sun").style.opacity = n ? 0 : 1;
+    $("moon").style.opacity = n ? 1 : 0;
+    $("treeLights").style.opacity = n ? 1 : 0;
+    ["sky","stars","sun","moon","treeLights"].forEach(id => $(id).style.transition = "opacity 1.2s, fill 1.2s");
+  }
+
+  // ---------- Oliver ----------
+  $("oliver").addEventListener("click", () => {
+    say(L.oliver, 4500);
+    hearts("🧡", 3);
+  });
+
+  // ---------- game loop ----------
+  setInterval(() => {
+    S.food -= 0.55; S.joy -= 0.4; S.exercise -= 0.8;
+    if (S.treats > 0 && Math.random() < 0.12) S.treats--;
+    renderStats();
+
+    if (S.exercise <= 0 && S.location === "crate") breakout();
+    else if (S.food < 20 && Math.random() < 0.3 && !S.busy && S.location !== "wellness") say(L.lowFood);
+    else if (Math.random() < 0.12) maybeClimbTree();
+    else if (Math.random() < 0.08 && !S.busy && (S.location === "out" || S.location === "crate")) say(L.idle);
+  }, 3000);
+
+  window.addEventListener("resize", positionBubble);
+
+  // debug handle (also handy for cheat-loving campers)
+  window.__cinna = S;
+
+  // ---------- hello ----------
+  renderStats();
+  setTimeout(() => say("Boker tov!! It's me, Cinnamouse!! 🐭 Open my crate and let's make today MAJESTIC.", 5000), 800);
+})();
+</script>
+</body>
+</html>
