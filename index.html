@@ -64,7 +64,8 @@
     opacity: 0;
     transform: translateY(8px) scale(.9);
     transition: opacity .25s, transform .25s;
-    pointer-events: none;
+    pointer-events: auto;
+    cursor: pointer;
     z-index: 5;
   }
   #bubble.show { opacity: 1; transform: translateY(0) scale(1); }
@@ -154,18 +155,31 @@
   #mouse.sick #mouseInner { animation: wobble 1.6s ease-in-out infinite; }
   @keyframes wobble { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
 
-  #mouse.running #mouseInner { animation: sprintbob .28s ease-in-out infinite; }
-  @keyframes sprintbob { 50% { transform: translateY(-7px) rotate(4deg); } }
+  /* real mouse-in-wheel running: body leans into the climb, bobbing with each stride */
+  #mouse.running #mouseInner { animation: sprintbob .22s ease-in-out infinite; }
+  @keyframes sprintbob {
+    0%, 100% { transform: rotate(-12deg) translateY(0); }
+    50% { transform: rotate(-9deg) translateY(-3px); }
+  }
+  #mouse.running #footL { animation: scurryL .16s linear infinite; }
+  #mouse.running #footR { animation: scurryR .16s linear infinite; }
+  @keyframes scurryL { 0%, 100% { transform: translate(7px, 0); } 50% { transform: translate(-7px, -2px); } }
+  @keyframes scurryR { 0%, 100% { transform: translate(-7px, -2px); } 50% { transform: translate(7px, 0); } }
+  #mouse.running #tail { animation: tailstream .3s ease-in-out infinite; }
+  @keyframes tailstream { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(-2deg); } }
 
   #wheelSpinner { transform-origin: 0 0; }
-  #wheelSpinner.spinning { animation: spinwheel 1s linear infinite; }
-  @keyframes spinwheel { to { transform: rotate(-360deg); } }
+  #wheelSpinner.spinning { animation: spinwheel .8s linear infinite; }
+  @keyframes spinwheel { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
 
   #crateDoor { transition: transform .7s; transform-origin: 0 0; }
   #crateDoor.open { transform: rotate(-105deg); }
 
   #walkCage { transition: transform 1.2s ease-in-out; }
   #cageGroup.shaking { animation: shake .3s linear infinite; }
+  #crate { transition: opacity .8s; }
+  #perlmanTree { cursor: pointer; }
+  #perlmanTree.shaking { animation: shake .25s linear 4; }
   @keyframes shake { 25% { transform: translate(-3px, 1px) rotate(-1deg); } 75% { transform: translate(3px, -1px) rotate(1deg); } }
 
   .twinkle { animation: twinkle 1.6s ease-in-out infinite; }
@@ -215,7 +229,7 @@
 <body>
 
 <h1>🐭 Cinnamouse 💗</h1>
-<div class="subtitle">emotional support computer mouse · unofficial camp mascot · lives at the Perlman ILTC</div>
+<div class="subtitle">emotional support computer mouse · unofficial camp mascot · lives at ILTC's Camp Perlman</div>
 
 <div class="stage-wrap">
   <div id="wellnessBanner">🏥 Cinnamouse is resting at Wellness… too many treats 😵‍💫</div>
@@ -314,7 +328,8 @@
     <g id="wheel" transform="translate(430, 455)">
       <ellipse cx="0" cy="42" rx="70" ry="10" fill="#000" opacity=".12"/>
       <path d="M-52 40 L0 -2 L52 40" stroke="#e26fa9" stroke-width="10" fill="none" stroke-linecap="round"/>
-      <g id="wheelSpinner" transform="translate(0,-30)">
+      <g transform="translate(0,-30)">
+      <g id="wheelSpinner">
         <circle r="64" fill="#ffeef7" stroke="#ff8fc8" stroke-width="8" opacity=".92"/>
         <g stroke="#ffb3d9" stroke-width="5">
           <line x1="-58" y1="0" x2="58" y2="0"/>
@@ -322,7 +337,15 @@
           <line x1="-41" y1="-41" x2="41" y2="41"/>
           <line x1="-41" y1="41" x2="41" y2="-41"/>
         </g>
+        <!-- rung grips so you can see it whirl -->
+        <g fill="#ff8fc8">
+          <circle cx="0" cy="-61" r="3.5"/><circle cx="43" cy="-43" r="3.5"/>
+          <circle cx="61" cy="0" r="3.5"/><circle cx="43" cy="43" r="3.5"/>
+          <circle cx="0" cy="61" r="3.5"/><circle cx="-43" cy="43" r="3.5"/>
+          <circle cx="-61" cy="0" r="3.5"/><circle cx="-43" cy="-43" r="3.5"/>
+        </g>
         <circle r="9" fill="#ff5fae"/>
+      </g>
       </g>
       <text x="0" y="62" text-anchor="middle" font-size="12" fill="#b45a8b" font-weight="bold">exercise wheel</text>
     </g>
@@ -393,8 +416,8 @@
           <path d="M-38 -2 L-52 -6 M-38 0 L-53 0 M-38 2 L-52 6" stroke="#a06a44" stroke-width="1.6"/>
         </g>
         <!-- feet -->
-        <ellipse cx="-24" cy="23" rx="7" ry="4" fill="#a06a44"/>
-        <ellipse cx="14" cy="23" rx="7" ry="4" fill="#a06a44"/>
+        <ellipse id="footL" cx="-24" cy="23" rx="7" ry="4" fill="#a06a44"/>
+        <ellipse id="footR" cx="14" cy="23" rx="7" ry="4" fill="#a06a44"/>
       </g>
     </g>
   </svg>
@@ -405,21 +428,25 @@
   <div class="stat"><label>💖 Joy <span id="vJoy"></span></label><div class="bar"><div id="bJoy"></div></div></div>
   <div class="stat"><label>🎡 Exercise <span id="vEx"></span></label><div class="bar"><div id="bEx"></div></div></div>
   <div class="stat"><label>🍪 Treats today <span id="vTreat"></span></label><div class="bar"><div id="bTreat"></div></div></div>
+  <div class="stat"><label>💡 Inspiration <span id="vInsp"></span></label><div class="bar"><div id="bInsp"></div></div></div>
 </div>
 
 <div class="controls">
   <button id="btnCrate" class="crate-btn">🏠 Take out of crate</button>
   <button data-act="feed">🍓 Feed</button>
   <button data-act="treat">🍪 Treat</button>
+  <button data-act="cheese">🧀 Cheese</button>
   <button data-act="compliment">💬 Compliment</button>
   <button data-act="tickle">🪶 Tickle</button>
   <button data-act="walk">🚶‍♀️ Walk (in cage)</button>
   <button data-act="exercise">🎡 Wheel time</button>
   <button data-act="boker" class="secondary">🌅 Boker Tov</button>
   <button data-act="laila" class="secondary">🌙 Laila Tov</button>
+  <button data-act="wellness" class="secondary">🍬 Wellness</button>
+  <button data-act="goodnight" class="secondary">🎶 Goodnight song</button>
 </div>
 
-<div class="footer-note">tip: keep the exercise bar up… or Cinnamouse WILL break out of the crate. 🐭💨<br>click Oliver for moral support.</div>
+<div class="footer-note">tip: keep the exercise bar up… or Cinnamouse WILL break out of the crate. 🐭💨<br>click Oliver for moral support · shake the Perlman tree for inspiration ✨ · easy on the cheese 🧀 · click anywhere to dismiss a bubble.</div>
 
 <script>
 (() => {
@@ -431,9 +458,10 @@
   const SPOTS = {
     crate:  { x: 185, y: 452 },
     out:    { x: 295, y: 452 },
-    wheel:  { x: 430, y: 424 },
+    wheel:  { x: 432, y: 460 },
     cage:   { x: 300, y: 322 },
     tree:   { x: 714, y: 250 },
+    hiding: { x: 714, y: 458 },
     oliver: { x: 505, y: 452 },
   };
 
@@ -441,17 +469,19 @@
   const S = {
     location: "crate",      // crate | out | wheel | cage | tree | wellness | escaped
     food: 65, joy: 70, exercise: 55,
-    treats: 0,
+    treats: 0, cheese: 0, insp: 0,
     busy: false,
     night: false,
     sick: false,
+    sleeping: false,
   };
 
   // ---------- voice lines ----------
   const L = {
     letOut: ["Um?? Hello?? The DOOR, please. A majestic mouse cannot shine through bars. 🐭✨",
              "Pssst. Open the crate and I'll tell you something inspiring. Maybe. Probably. Open it!!",
-             "I love my pink crate but I love YOU more. Let me ouuuut! 💗"],
+             "I love my pink crate but I love YOU more. Let me ouuuut! 💗",
+             "Knock knock. Who's there? A MOUSE WHO WANTS OUT. That's the whole joke. OPEN UP. 🐭"],
     outOfCrate: ["FREEDOM!! Okay okay, composure. *smooths whiskers* … I am majestic. 👑",
                  "Boker or laila, day or night — today is OUR day. What are we doing first?! ✨",
                  "You opened the door and honestly? That's leadership. Very ILTC of you. 🐭"],
@@ -459,11 +489,13 @@
              "Fine, fine, crate time. A queen rests so she can RISE. 👑"],
     feed: ["Mmmm nom nom nom!! Fuel for greatness!! You feed me, I feed your SOUL. 🍓",
            "Delicious!! You know what else is nourishing? Believing in yourself. Also this berry.",
-           "*happy scroll-wheel noises* Thank you!! You always take such good care of me. 💗"],
+           "*happy scroll-wheel noises* Thank you!! You always take such good care of me. 💗",
+           "A berry a day keeps the vet away!! And I have a VERY full calendar of being adorable."],
     full: ["Oof, I am FULL. Save it for later — snack responsibly, friend. 🐭"],
     treat: ["A TREAT?! For ME?! You're the best human at this entire camp. 🍪",
             "Ooooh cinnamon flavored — that's cannibalism-adjacent but I don't care. NOM.",
-            "Treats are just love in cookie form. And I feel VERY loved. 💗"],
+            "Treats are just love in cookie form. And I feel VERY loved. 💗",
+            "The treat economy at this camp is BOOMING and I am its queen. 🍪👑"],
     zoomies: ["TREATS TREATS TREATS!! I HAVE THE ZOOMIES!! WHEEEEE!! 🌀",
               "CAN'T STOP WON'T STOP — THE SUGAR HAS TAKEN THE WHEEL!! 🍪🌀"],
     sick: ["ughhh… too many… treats… the prophecy… was true… 🤢 I need Wellness…"],
@@ -480,12 +512,14 @@
            "Ooh a walk!! I love sightseeing from my pink palace. Onward!!",
            "Camp tour!! Point me at the lake, the ropes course, and any crumbs. 🐭"],
     walkDone: ["That was BEAUTIFUL. Fresh Pocono air really recharges the ol' optical sensor. ✨",
-               "10/10 walk. I saw three squirrels and asserted dominance over all of them."],
+               "10/10 walk. I saw three squirrels and asserted dominance over all of them.",
+               "Field report: the dining hall smells like grilled cheese on Thursdays. CRITICAL intel. 🧀"],
     exercise: ["WHEEL TIME!! Watch this form. FLAWLESS. Olympic committee, call me!! 🎡",
                "Running!! Going nowhere!! Loving it anyway — it's about the JOURNEY!! 🏃‍♀️",
                "Cardio unlocks my best ideas. Here's one: you should be proud of yourself today."],
     exerciseDone: ["*pant pant* Personal record!! My little legs are LEGENDARY. 💪",
-                   "Whew!! Great session. Rest is part of the training, you know."],
+                   "Whew!! Great session. Rest is part of the training, you know.",
+                   "Did you SEE that stride?! Poetry. Cardio poetry. Write that down."],
     boker: ["Boker tov, boker OR!! ☀️ Today is bursting with possibility and so are you!!",
             "Boker tov!! Rise and shine, superstar — camp's awake and greatness awaits!! 🌅",
             "Boker tov!! I already did 3 laps in my head. Visualization is training. Let's GO."],
@@ -499,20 +533,55 @@
     caught: ["Okay, fair, you caught me. But let's be honest — we BOTH needed that cardio. 😌",
              "Fine!! But schedule my wheel time next time. A mouse has NEEDS."],
     lowFood: ["My tummy is rumbling like thunder over the lake… feed me? 🥺"],
+    cheese: ["CHEESE?! The forbidden delicacy!! The Pocono gold!! NOM NOM NOM. 🧀",
+             "You brought me CHEESE?! Greatest day since I found that pretzel behind the rec hall.",
+             "Gouda gracious!! You brie-lieve in me!! 🧀💗",
+             "*inhales cheese* I have never known such riches. The camp store could NEVER."],
+    fart: ["*toot* 💨 …that was the tree. THE TREE FARTED. …okay. It was me. I CANNOT BE PERCEIVED RIGHT NOW!!",
+           "💨 !!! …the cheese has betrayed me. AVERT YOUR EYES. A queen was never here!!"],
+    hiding: ["*from behind the Perlman tree* There is NO mouse here. Only tree. Extremely normal tree. 🫣",
+             "I live behind this tree now. Forever. Tell the camp I was majestic once. 🫣",
+             "*muffled* I'm too embarrassed!! Send Wellness with a coughdrop or send NOBODY!!"],
+    coughdrop: ["*accepts coughdrop* …Wellness says farts are natural and I'm still majestic. I'M BACK, BABY. 👑🍬",
+                "One cherry coughdrop and a pep talk later… Cinnamouse has RETURNED. We never speak of the toot. 🍬💗"],
+    goAway: ["GO AWAY, WELLNESS!! A mouse must be MORTIFIED in PEACE!! 🫣",
+             "*from behind the tree* Not even a coughdrop can fix my reputation!! …okay maybe try again in a minute."],
+    wellnessNoNeed: ["A Wellness visit? I'm fit as a fiddle!! A tiny, extremely cute fiddle. But thanks for checking. 💗",
+                     "No coughdrop needed!! But tell the Wellness folks Cinnamouse says hi and that they're doing amazing."],
+    inspire: ["💡 INSPIRATION!! Straight from the Perlman tree to your beautiful brain!!",
+              "The tree says: 'Growth is slow and that's okay.' Trees are WISE. Collect that wisdom!! ✨",
+              "✨ An idea fell out!! Quick, grab it before a squirrel does!!",
+              "Shake tree, receive wisdom. That's the Perlman tree economy. 📈✨"],
+    shakeHiding: ["HEY!! OCCUPIED!! A mouse is being embarrassed back here!! 🫣",
+                  "*gets shaken* okay okay… still not coming out. But wow, very inspiring back here."],
+    goodnightSong: ["🎶 Laila tov, the camp goes quiet, stars above the lake…",
+                    "🎶 the Perlman tree hums soft and low, for every camper's sake…",
+                    "🎶 goodnight my human, goodnight camp… goodnight from Cinnamouse. 💤"],
+    snore: ["💤 …zzz… *tiny snore* …zzz… (Boker Tov will wake her)",
+            "*sleepy scroll-wheel purring* 💤",
+            "…zzz… mmm… five more minutes… the wheel can wait… 💤"],
+    wake: ["*YAWN* Boker tov!! I dreamt I was a full-size gaming mouse. RGB lights everywhere. Beautiful. ☀️",
+           "*stretches* Boker tov!! Sleep: completed. Sparkle: restored. Let's DO this day!! ✨"],
     oliver: ["Oliver says: mrrrow. (Translation: 'You are doing amazing. Also, pet me.') 🐱",
              "Oliver is my rock. Round, flat, holds beverages, believes in me. 🧡",
-             "Oliver blinked slowly at you. In cat, that means 'I love you and rent is due.'"],
+             "Oliver blinked slowly at you. In cat, that means 'I love you and rent is due.'",
+             "Oliver has held seventeen beverages this week. Unbreakable work ethic. We stan. ☕"],
     idle: ["*polishes scroll wheel thoughtfully*",
            "Do you think clouds are just sky marshmallows? Asking for camp lunch reasons.",
            "Remember: you don't have to be perfect. You just have to be YOU. And maybe bring snacks.",
-           "One small scroll for a mouse… one giant click for mousekind. 🐭🚀"],
+           "One small scroll for a mouse… one giant click for mousekind. 🐭🚀",
+           "Camp Perlman fact: the lake is 100% wetter than the rec hall. You're welcome.",
+           "Psst… if you shake the Perlman tree, inspiration falls out. True story. Try it. ✨",
+           "Somewhere out there, a camper just got a care package. I can FEEL it. 📦",
+           "I would simply like ONE (1) slice of cheese. As a treat. As a lifestyle. 🧀"],
   };
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
   // ---------- speech bubble ----------
-  let bubbleTimer;
+  let bubbleTimer, lastSayAt = 0;
   function say(lines, ms = 3800) {
     const text = Array.isArray(lines) ? pick(lines) : lines;
+    lastSayAt = Date.now();
     bubble.textContent = text;
     positionBubble();
     bubble.classList.add("show");
@@ -527,6 +596,13 @@
     bubble.style.left = Math.min(Math.max(px - 60, 8), r.width - 290) + "px";
     bubble.style.top = Math.max(py - 70, 8) + "px";
   }
+  // click anywhere (including the bubble itself) to dismiss a bubble
+  document.addEventListener("click", () => {
+    if (!bubble.classList.contains("show")) return;
+    if (Date.now() - lastSayAt < 250) return; // don't eat the bubble this same click opened
+    bubble.classList.remove("show");
+    clearTimeout(bubbleTimer);
+  });
 
   // ---------- movement ----------
   function moveTo(loc, instant = false) {
@@ -540,8 +616,8 @@
   mouse.style.transform = "translate(185px, 452px)";
   mouse.removeAttribute("transform");
 
-  function hearts(emoji = "💗", n = 4) {
-    const spot = SPOTS[S.location] || SPOTS.out;
+  function hearts(emoji = "💗", n = 4, at) {
+    const spot = at || SPOTS[S.location] || SPOTS.out;
     const r = wrap.getBoundingClientRect();
     const sx = r.width / 960;
     for (let i = 0; i < n; i++) {
@@ -569,6 +645,8 @@
     $("bTreat").style.width = Math.min(S.treats / 6 * 100, 100) + "%";
     $("bTreat").classList.toggle("low", S.treats >= 4);
     $("vTreat").textContent = S.treats + (S.treats >= 4 ? " 😵‍💫" : "");
+    $("bInsp").style.width = Math.min(S.insp * 4, 100) + "%";
+    $("vInsp").textContent = S.insp + " ✨";
   }
 
   // ---------- crate ----------
@@ -578,6 +656,8 @@
   }
   btnCrate.addEventListener("click", () => {
     if (S.busy) return;
+    if (S.sleeping) { say(L.snore, 3000); return; }
+    if (S.location === "hiding") { say(L.hiding); return; }
     if (S.location === "crate") {
       setCrate(true);
       setTimeout(() => {
@@ -597,6 +677,8 @@
 
   // ---------- guard ----------
   function needsOut() {
+    if (S.sleeping) { say(L.snore, 3000); return true; }
+    if (S.location === "hiding") { say(L.hiding); return true; }
     if (S.location === "wellness") { say("Shhh — recovering at Wellness. Too many treats. 🏥"); return true; }
     if (S.location === "escaped") { say(L.breakout); return true; }
     if (S.busy) { say("Hold on!! Multitasking is a myth, even for majestic mice!! 🐭"); return true; }
@@ -626,6 +708,17 @@
       hearts("🍪", 3);
       say(L.treat);
     },
+    cheese() {
+      if (needsOut()) return;
+      S.cheese++;
+      S.food += 10; S.joy += 8;
+      renderStats();
+      if (S.cheese >= 3) { fartAndHide(); return; }
+      mouse.classList.add("happy");
+      setTimeout(() => mouse.classList.remove("happy"), 1600);
+      hearts("🧀", 3);
+      say(L.cheese);
+    },
     compliment() {
       if (needsOut()) return;
       S.joy += 14;
@@ -653,12 +746,14 @@
       const cage = $("walkCage");
       setTimeout(() => {
         cage.style.opacity = 1;
+        $("crate").style.opacity = 0; // her crate comes along on the walk
         // stroll across camp: cage + mouse travel together
         const path = [[520, 330], [640, 360], [430, 300], [300, 330]];
         let i = 0;
         const step = () => {
           if (i >= path.length) {
             cage.style.opacity = 0;
+            $("crate").style.opacity = 1;
             moveTo("out");
             S.exercise += 10; S.joy += 12;
             say(L.walkDone);
@@ -698,16 +793,62 @@
       }, 6500);
     },
     boker() {
+      const wasAsleep = S.sleeping;
+      S.sleeping = false;
       setNight(false);
       S.joy += 6;
       hearts("☀️", 3);
-      say(L.boker, 4600);
+      say(wasAsleep ? L.wake : L.boker, 4600);
     },
     laila() {
+      if (S.sleeping) { say(L.snore, 3000); return; }
       setNight(true);
       S.joy += 6;
       hearts("🌙", 3);
       say(L.laila, 5200);
+    },
+    wellness() {
+      if (S.location === "wellness") { say("She's already AT Wellness — they've got the good stickers covered. 🏥"); return; }
+      if (S.sleeping) { say(L.snore, 3000); return; }
+      if (S.location === "hiding") {
+        if (Math.random() < 0.65) {
+          S.cheese = 0; S.joy += 10;
+          scene.appendChild(mouse); // back in front of the tree
+          setTimeout(() => {
+            moveTo("out");
+            say(L.coughdrop, 5200);
+            hearts("🍬", 3);
+          }, 300);
+        } else {
+          say(L.goAway, 4500);
+        }
+        return;
+      }
+      say(L.wellnessNoNeed, 4500);
+    },
+    goodnight() {
+      if (S.sleeping) { say(L.snore, 3000); return; }
+      if (S.busy) { say("Hold on!! Multitasking is a myth, even for majestic mice!! 🐭"); return; }
+      if (S.location !== "crate" && S.location !== "out") { needsOut(); return; }
+      S.busy = true;
+      setNight(true);
+      if (S.location !== "crate") {
+        setCrate(true);
+        moveTo("crate");
+        setTimeout(() => setCrate(false), 1500);
+      }
+      btnCrate.textContent = "🏠 Take out of crate";
+      const song = L.goodnightSong;
+      say(song[0], 3200);
+      setTimeout(() => say(song[1], 3200), 3400);
+      setTimeout(() => say(song[2], 3800), 6800);
+      setTimeout(() => {
+        hearts("💤", 3);
+        S.sleeping = true;
+        S.busy = false;
+        S.joy += 12;
+        renderStats();
+      }, 10600);
     },
   };
 
@@ -760,6 +901,37 @@
     renderStats();
   }
 
+  // ---------- cheese consequences ----------
+  function fartAndHide() {
+    S.busy = true;
+    hearts("💨", 5);
+    say(L.fart, 3200);
+    setTimeout(() => {
+      moveTo("hiding");
+      setTimeout(() => {
+        scene.insertBefore(mouse, $("perlmanTree")); // tucked behind the tree
+        S.busy = false;
+        say(L.hiding, 4200);
+      }, 1500);
+    }, 2600);
+  }
+
+  // ---------- shake the Perlman tree ----------
+  let lastShake = 0;
+  $("perlmanTree").addEventListener("click", () => {
+    const now = Date.now();
+    if (now - lastShake < 1200) return;
+    lastShake = now;
+    const tree = $("perlmanTree");
+    tree.classList.add("shaking");
+    setTimeout(() => tree.classList.remove("shaking"), 1100);
+    S.insp += 1 + Math.floor(Math.random() * 3);
+    hearts("✨", 4, { x: 714, y: 300 });
+    if (S.location === "hiding") say(L.shakeHiding, 3500);
+    else if (Math.random() < 0.45) say(L.inspire, 4500);
+    renderStats();
+  });
+
   // ---------- breakout ----------
   function breakout() {
     if (S.location !== "crate" || S.busy || S.sick) return;
@@ -782,6 +954,8 @@
     renderStats();
   }
   mouse.addEventListener("click", () => {
+    if (S.sleeping) { say(L.snore, 2600); return; }
+    if (S.location === "hiding") { say(L.hiding); return; }
     if (S.location === "escaped") catchMouse();
     else if (!S.busy && S.location !== "wellness") { say(L.idle); hearts("💗", 2); }
   });
@@ -822,10 +996,12 @@
   setInterval(() => {
     S.food -= 0.55; S.joy -= 0.4; S.exercise -= 0.8;
     if (S.treats > 0 && Math.random() < 0.12) S.treats--;
+    if (S.cheese > 0 && Math.random() < 0.1) S.cheese--;
     renderStats();
 
-    if (S.exercise <= 0 && S.location === "crate") breakout();
-    else if (S.food < 20 && Math.random() < 0.3 && !S.busy && S.location !== "wellness") say(L.lowFood);
+    if (S.sleeping) { if (Math.random() < 0.18) say(L.snore, 2400); }
+    else if (S.exercise <= 0 && S.location === "crate") breakout();
+    else if (S.food < 20 && Math.random() < 0.3 && !S.busy && S.location !== "wellness" && S.location !== "hiding") say(L.lowFood);
     else if (Math.random() < 0.12) maybeClimbTree();
     else if (Math.random() < 0.08 && !S.busy && (S.location === "out" || S.location === "crate")) say(L.idle);
   }, 3000);
